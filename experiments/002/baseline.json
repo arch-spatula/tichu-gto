@@ -1,0 +1,1 @@
+{"dataset": "evaluate", "strategy": "candidate", "hands": 1000, "first_seed": 100, "last_seed": 1099, "valid_rate": 1.0, "mean_plays": 7.133, "mean_optimal": 6.848, "optimal_rate": 0.772, "mean_gap": 0.285, "ms_per_hand": 33.44459313600055}

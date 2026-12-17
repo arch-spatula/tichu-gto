@@ -1,0 +1,1 @@
+{"dataset": "smoke", "strategy": "candidate", "hands": 100, "first_seed": 0, "last_seed": 99, "valid_rate": 1.0, "mean_plays": 7.19, "mean_optimal": 7.19, "optimal_rate": 1.0, "mean_gap": 0.0, "ms_per_hand": 1.3936402500075928}

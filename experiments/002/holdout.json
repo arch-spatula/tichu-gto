@@ -1,0 +1,1 @@
+{"dataset": "holdout", "strategy": "candidate", "hands": 10000, "first_seed": 1100, "last_seed": 11099, "valid_rate": 1.0, "mean_plays": 6.8374, "mean_optimal": 6.8374, "optimal_rate": 1.0, "mean_gap": 0.0, "ms_per_hand": 1.222685255000033}
