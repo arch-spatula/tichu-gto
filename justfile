@@ -19,3 +19,9 @@ evaluate strategy="greedy":
 
 holdout strategy="greedy":
     nix develop --command python3 -B -m src.evaluator holdout {{quote(strategy)}}
+
+match seed="42":
+    nix develop --command python3 -B -m src.runner {{quote(seed)}}
+
+simulate unit="round" count="4" seed="0" workers="4":
+    nix develop --command python3 -B -m src.simulation {{quote(unit)}} {{quote(count)}} {{quote(seed)}} {{quote(workers)}}
