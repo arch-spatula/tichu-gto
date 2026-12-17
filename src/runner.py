@@ -45,9 +45,13 @@ def _step(record, bots):
         record.offer_small()
 
 
+def deal_rng(seed: int) -> Random:
+    return Random(f"deal:{seed}")
+
+
 def run_match(seed: int, *, single_round=False, candidate=RandomBot, seat=None,
               baseline=RandomBot) -> Recorder:
-    deals = Random(f"deal:{seed}")
+    deals = deal_rng(seed)
     bots = [
         (candidate if i == seat else baseline)(Random(f"bot:{seed}:{i}").getrandbits(64))
         for i in range(4)
