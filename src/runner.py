@@ -45,10 +45,11 @@ def _step(record, bots):
         record.offer_small()
 
 
-def run_match(seed: int, *, single_round=False, candidate=RandomBot, seat=None) -> Recorder:
+def run_match(seed: int, *, single_round=False, candidate=RandomBot, seat=None,
+              baseline=RandomBot) -> Recorder:
     deals = Random(f"deal:{seed}")
     bots = [
-        (candidate if i == seat else RandomBot)(Random(f"bot:{seed}:{i}").getrandbits(64))
+        (candidate if i == seat else baseline)(Random(f"bot:{seed}:{i}").getrandbits(64))
         for i in range(4)
     ]
     record = Recorder(deals.getrandbits(64))
@@ -71,10 +72,13 @@ def run_match(seed: int, *, single_round=False, candidate=RandomBot, seat=None) 
 
 
 if __name__ == "__main__":
+    from src.baseline import BaselineBot
+
     parser = argparse.ArgumentParser()
     parser.add_argument("seed", type=int)
+    parser.add_argument("bot", nargs="?", choices=("random", "baseline"), default="random")
     args = parser.parse_args()
-    match = run_match(args.seed)
+    match = run_match(args.seed, baseline=BaselineBot if args.bot == "baseline" else RandomBot)
     print(json.dumps({
         "seed": args.seed,
         "rounds": sum(event["op"] == "deal" for event in match.events),
