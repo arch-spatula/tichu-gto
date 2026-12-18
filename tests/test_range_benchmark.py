@@ -5,13 +5,14 @@ from src import range_benchmark as benchmark
 from src.baseline import BaselineBot
 from src.game import Declare, Decline, GameState
 from src.observation import observe
+from src.range_data import CallBot, SkipBot
 
 
 class RangeBenchmarkTests(unittest.TestCase):
     def test_only_grand_choice_differs(self):
         state = GameState.deal(42)
         view = observe(state, 0)
-        call, skip = benchmark.CallBot(0), benchmark.SkipBot(0)
+        call, skip = CallBot(0), SkipBot(0)
         self.assertEqual(call.declare(view), Declare(True))
         self.assertEqual(skip.declare(view), Decline())
         for seat in range(4):

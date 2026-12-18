@@ -11,34 +11,15 @@ from unittest.mock import patch
 
 from src import runner
 from src.baseline import BaselineBot
-from src.game import Declare, Decline, GameState, Phase
+from src.game import GameState
+from src.range_data import play_pair
 from src.replay import Recorder
 
 SEEDS = range(40000, 40032)
 
 
-class CallBot(BaselineBot):
-    def declare(self, view):
-        return Declare(True) if view.phase == Phase.GRAND else super().declare(view)
-
-
-class SkipBot(BaselineBot):
-    def declare(self, view):
-        return Decline() if view.phase == Phase.GRAND else super().declare(view)
-
-
 def run_pair(seed):
-    seat = seed % 4
-    records = [
-        runner.run_match(seed, single_round=True, baseline=BaselineBot, candidate=bot, seat=seat)
-        for bot in (CallBot, SkipBot)
-    ]
-    call, skip = records
-    if call.events[0] != skip.events[0]:
-        raise ValueError(f"Different deals for seed {seed}")
-    if (call.state.players[seat].declaration != Declare(True)
-            or skip.state.players[seat].declaration == Declare(True)):
-        raise ValueError(f"Wrong Grand decisions for seed {seed}")
+    records = play_pair(seed, seed % 4)
     # Include every transition, without timing JSON export of the replay file.
     digest = sha256()
     for record in records:

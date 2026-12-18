@@ -31,3 +31,6 @@ grand split="dev":
 
 benchmark-ranges:
     nix develop --command python3 -B -m src.range_benchmark
+
+grand-loop-011:
+    nix develop --command env PYTHONPATH=. python3 -B experiments/grand-ranges/011/run.py

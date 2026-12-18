@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그랜드 티츄 · 핸드레인지</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f1;color:#19352f;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:32px 20px}
+header,section,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.05em}h2{font-size:20px}
+small,footer{font-size:13px;color:#51655e}
+.brand{font-size:12px;letter-spacing:.14em;font-weight:bold;color:#067765}
+section{margin:20px 0;background:#123c35;color:white;padding:18px 24px;border-radius:14px}
+section strong{font-size:26px}section span{display:block;color:#c4ded5;font-size:13px}
+.scroll{overflow:auto;margin:10px 0 20px}
+table{width:100%;border-spacing:6px;text-align:center;white-space:nowrap;font-size:14px}
+th{font-weight:600;padding:4px}
+th:first-child{position:sticky;left:0;background:#f6f6f1;z-index:1}
+td{padding:0}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #cedad3;background:white;border-radius:10px;padding:8px 12px}
+button{display:block;width:100%;min-width:148px}
+button strong{display:block;font-size:21px}
+button span{display:block;font-size:12px}
+button b{font-size:13px}
+button:hover{border-color:currentColor}
+button[aria-pressed=true]{outline:2px solid #123c35;outline-offset:1px}
+[data-status="선언 우세"]{background:#d1efdf;color:#00583f}
+[data-status="포기 우세"]{background:#ffe3d6;color:#8a3218}
+[data-status="자료 부족"]{background:#e8ebe8;color:#505d58}
+article{padding-top:18px;border-top:1px solid #c9d4cd}
+#detail{border-collapse:collapse;min-width:610px}
+#detail td,#detail th{padding:9px;border-bottom:1px solid #dbe1db}
+#detail td:last-child{font-weight:bold}
+footer{line-height:1.9}
+@media(max-width:700px){main{padding:20px 10px}section{padding:14px}section strong{font-size:20px}section div{min-width:44%}}
+</style>
+<main>
+<header><div><div class="brand">TICHU / FIRST EIGHT</div><h1>그랜드 티츄 핸드레인지</h1></div><small id="meta"></small></header>
+<section id="overall" aria-label="자연 확률 가중 전체 결과"></section>
+<div class="line"><h2>첫 8장 · 용과 봉황 × A 개수</h2><small>셀을 선택하면 아래에서 세부 결과를 볼 수 있습니다.</small></div>
+<p>ΔEV는 선언했을 때와 포기했을 때의 팀 점수 차 변화량입니다. 양수면 선언이 유리합니다.</p>
+<small>표본이 적으면 신뢰구간이 지나치게 좁을 수 있습니다. 탐색 결과는 별도 표본에서 검증하세요.</small>
+<div class="scroll"><table aria-label="그랜드 선언 구간별 결과">
+<thead><tr><th>보유 카드</th><th>A 0장</th><th>A 1장</th><th>A 2장</th><th>A 3장</th><th>A 4장</th></tr></thead>
+<tbody id="grid"></tbody></table></div>
+<article>
+<div class="line"><div aria-live="polite"><h2 id="selection"></h2><small id="frequency"></small></div>
+<label>세부 기준　<select id="feature"><option value="kings">K 개수</option><option value="queens">Q 개수</option><option value="mahjong">새 보유</option><option value="dog">개 보유</option><option value="minimum_plays">최소 제출 횟수</option></select></label></div>
+<div class="scroll"><table id="detail" aria-label="선택 구간 세부 결과">
+<thead><tr><th id="category"></th><th>표본 수</th><th>ΔEV</th><th>95% 신뢰구간</th><th>선언 성공률</th><th>판정</th></tr></thead>
+<tbody id="breakdown"></tbody></table></div>
+</article>
+<footer>전체 결과는 첫 8장의 자연 출현 확률로 가중했습니다. 선언 성공은 선언자가 1위로 나간 경우입니다.<br>
+기본 셀은 정규 근사, 전체와 세부 결과는 층화 부트스트랩을 사용합니다. <span id="method"></span><br>
+대시(—)는 추정할 수 없는 값입니다. 고정된 봇 구성에서 얻은 결과입니다.</footer>
+</main>
+<script id="report" type="application/json">REPORT_JSON</script>
+<script>
+const el = id => document.getElementById(id);
+const data = JSON.parse(el("report").textContent);
+const names = ["둘 다 없음","용만","봉황만","둘 다"];
+const points = x => x === null ? "—" : (x > 0 ? "+" : "") + x.toFixed(1);
+const rate = x => x === null ? "—" : (100*x).toFixed(1)+"%";
+const ci = s => s.ci95 ? s.ci95.map(points).join(" ~ ") : "—";
+const all = data.overall;
+el("meta").textContent = (data.split === "explore" ? "탐색" : "검증")+" · "+data.run_id;
+el("method").textContent = data.bootstrap.repeats+"회 · 시드 "+data.bootstrap.seed;
+for (const [key,value] of [["전체 ΔEV",points(all.delta_ev)],["95% 신뢰구간",ci(all)],["표본 수",all.n+"쌍"],["선언 성공률",rate(all.success_rate)],["전체 판정",all.verdict]]) {
+  el("overall").innerHTML += '<div><span>'+key+'</span><strong>'+value+'</strong></div>';
+}
+let selected = 0;
+const feature = el("feature");
+function show(index) {
+  selected = index;
+  const cell = data.cells[index];
+  document.querySelectorAll("#grid button").forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+  el("selection").textContent = names[Math.floor(index/5)]+" · A "+cell.aces+"장";
+  el("frequency").textContent = "자연 출현 확률 "+(cell.probability*100).toPrecision(4)+"% · "+cell.n+"쌍";
+  el("category").textContent = feature.selectedOptions[0].textContent;
+  const body = el("breakdown");
+  body.replaceChildren();
+  for (const [value,cells] of Object.entries(data.details[feature.value])) {
+    const s = cells[index];
+    const label = ["mahjong","dog"].includes(feature.value) ? (+value ? "있음":"없음") :
+      value+(feature.value==="minimum_plays" ? "회":"장");
+    const row = body.insertRow();
+    row.innerHTML = '<th scope="row">'+label+'</th>';
+    for (const text of [s.n+"쌍",points(s.delta_ev),ci(s),rate(s.success_rate),s.verdict]) {
+      row.insertCell().textContent = text;
+    }
+    row.lastChild.dataset.status = s.verdict;
+  }
+}
+names.forEach((name,r)=>{
+  const row = el("grid").insertRow();
+  row.innerHTML = '<th scope="row">'+name+'</th>';
+  for (let a=0;a<5;a++) {
+    const index = r*5+a, s = data.cells[index];
+    const b = document.createElement("button");
+    b.dataset.status = s.verdict;
+    b.innerHTML = "<b>"+s.verdict+"</b><strong>"+points(s.delta_ev)+"</strong><span>95% "+ci(s)+"</span><span>"+s.n+"쌍 · 성공 "+rate(s.success_rate)+"</span>";
+    b.onclick = ()=>show(index);
+    row.insertCell().append(b);
+  }
+});
+feature.onchange = ()=>show(selected);
+show(0);
+</script>
+</html>

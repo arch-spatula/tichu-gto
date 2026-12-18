@@ -143,3 +143,107 @@ Intel Core i3-1315U, 논리 CPU 8개, Python 3.14.10에서 시드 40000~40031을
 | 8 | 0.86초 | 37.42 | 5.01배 | 4.5분 |
 
 단일 프로세스 프로파일에서 합법 행동 생성은 7.27초에서 0.62초, 봇 선택은 2.37초에서 0.20초, 기록은 3.54초에서 1.02초로 줄었다. 별도로 generate_hand 시드 0~999의 패 분할과 시드 0~31의 선공·응수·폭탄 개입 256개 상황에서 행동 목록을 기준 커밋 c11661a와 비교했다. 모두 순서까지 일치했다. 실제 1만 쌍의 혼합 표본 생성과 저장 시간은 9단계에서 측정한다.
+
+## 4단계 비교 데이터 생성
+
+[비교 코드](../src/range_data.py)의 `sample_plan(first_seed)`은 자연 분배와 구간 지정 분배를 번갈아 10,000건 생성한다. 지정 구간은 표의 행 순서로 A 0~4장을 순회한다. 첫 분배 좌석은 0번이다. 대상 좌석과 덱은 각각 `seat:{seed}`, `range:{seed}`를 난수 시드로 사용한다. 지정 덱의 리플레이는 첫 이벤트에 덱 전체를 기록하고 일반 셔플 시드는 null로 둔다.
+
+`compare(seed, bucket)`은 두 라운드가 모두 끝나면 표본과 두 결과, 대상 팀 관점의 점수 차 변화량을 반환한다. 원투로 끝난 경우 상대 두 명의 순위는 미정으로 둔다. sampling_probability는 해당 추출 방식 안에서 구간이 차지하는 비율이다. 자연 분배에서는 자연 확률, 구간 지정에서는 1/20이다.
+
+저장 없이 40쌍을 확인하는 예시다. 시드 50000~50039는 구현 검증용으로 남긴다.
+
+```bash
+nix develop --command python3 -B -c '
+from src.range_data import compare, sample_plan
+for seed, bucket in sample_plan(50000, per_bucket=1):
+    row = compare(seed, bucket)
+    print(seed, row["seat"], row["bucket"], row["delta"])
+'
+```
+
+40쌍 모두 완료했다. [테스트](../tests/test_range_data.py)에서 전체 표본 배분과 지정 구간 5,000건의 첫 8장을 확인하고, 고정 예시로 양쪽 리플레이와 첫 선언, 스몰 선언, 점수 차를 대조했다. 기존 벤치마크 32쌍의 단일 프로세스 상태 해시도 3단계와 일치했다.
+
+## 5단계 SQLite 저장과 재개
+
+[수집 명령](../src/range_store.py)은 기본적으로 `research/grand-tichu/dataset.sqlite`에 기록한다. 다음은 구현 검증용 40쌍을 별도 실행 ID로 저장하는 예시다.
+
+```bash
+nix develop --command python3 -B -m src.range_store smoke-v1 50000 --per-bucket 1 --workers 4
+```
+
+- 첫 인자는 실행 ID, 둘째는 시작 시드다. 구간당 지정 표본 수를 1로 두면 자연 20쌍과 지정 20쌍을 실행한다. 기본값 250은 총 10,000쌍이다. 기본 구분은 탐색이며 검증에는 `--split validation`과 별도 ID, 겹치지 않는 시드 범위를 사용한다.
+- 같은 명령을 반복하면 완료된 표본을 건너뛴다. 작업자 수는 바꿀 수 있다. 시작 시드, 표본 배분, 탐색·검증 구분, 규칙, Python 버전 또는 엔진·봇·추출기 코드가 달라지면 새 실행 ID가 필요하다. 데이터베이스 경로는 `--database`로 지정한다.
+- `runs.config`에 실행 조건을 JSON으로 보관한다. `samples`의 기본 키는 실행 ID와 0부터 시작하는 표본 번호다. 작업자는 시뮬레이션만 실행하고 부모 프로세스가 두 결과를 포함한 표본 전체를 `pair`에 JSON으로 저장한다. 한 쌍마다 커밋한다.
+- 실패한 표본은 `pair`를 비워 두고 시드, 오류와 가능한 경우 실패 리플레이 경로를 남긴다. 종료 요약의 `failures`가 비어 있지 않으면 종료 코드는 1이다. 재시도에 성공하면 해당 행의 오류와 경로를 지운다. 아직 저장되지 않은 표본도 재개 시 다시 실행한다.
+- [재개 테스트](../tests/test_range_store.py)에서 3쌍 저장 후 프로세스를 강제 종료했다. 작업자 2개로 재개한 결과 37쌍을 추가했고, 40개 행의 표본 번호·시드·결과가 단일 작업자로 연속 실행한 결과와 모두 일치했다. 재실행 시 추가 계산은 0건이었다.
+
+## 6단계 첫 8장의 핸드 특성 추출
+
+5단계에서 수집한 실행 ID를 지정한다. 별도 DB를 썼다면 같은 `--database` 경로를 넘긴다.
+
+```bash
+nix develop --command python3 -B -m src.range_features smoke-v1
+```
+
+[추출기](../src/range_features.py)는 완료된 표본의 `pair.hand` 8장만 읽는다. 용·봉황·새·개 보유 여부(0 또는 1), A·K·Q 개수, 최소 제출 횟수를 `features`에 저장한다. 원본과 연결하는 키는 `run_id`, `sample_id`다. 수집을 재개해 표본이 추가되면 추출 명령을 다시 실행한다. 지정한 실행의 특성만 한 트랜잭션에서 교체하며 오류가 나면 이전 결과를 유지한다.
+
+최소 제출 횟수는 [기존 계산기](../src/oracle.py)로 첫 8장을 독립적인 선공 조합으로 나누는 데 필요한 최소 횟수를 구한다. 실제 라운드에서 나가는 데 걸릴 턴 수와는 다르다. 예를 들어 용·봉황·새·개·A·A·K·Q에서는 봉황을 K로 쓴 K·A 연속 페어와 나머지 싱글 4개로 총 5회다.
+
+[테스트](../tests/test_range_features.py)에서 예제 손패, 숨은 카드와 결과 변경, 실패 표본 제외, 잘못된 패 입력 시 롤백을 확인했다. 임시 DB에서 시드 50000~50039의 40쌍을 두 번 추출해 매번 40행을 얻었고 최종 용·봉황·A 구간이 모두 원본과 일치했다.
+
+## 7단계 구간 집계
+
+[집계 명령](../src/range_summary.py)은 6단계까지 완료된 실행을 읽어 전체와 20개 셀의 결과를 JSON으로 출력한다. 실패·미완료 표본이나 빠진 특성이 있으면 집계를 중단한다.
+
+```bash
+nix develop --command python3 -B -m src.range_summary smoke-v1
+nix develop --command python3 -B -m src.range_summary smoke-v1 --dog 0 --kings 1
+```
+
+`--database`로 DB를 지정한다. `--kings`, `--queens`, `--mahjong`, `--dog`, `--minimum-plays`는 지정한 값과 일치하는 패만 선택하고 여러 조건은 동시에 적용한다. 셀의 probability는 필터 적용 전 자연 출현 확률이다. n은 선택된 쌍 수, delta_ev는 점수 차 변화량의 평균, success_rate는 선언한 대상자가 1위인 비율이다. 전체 평균과 성공률 모두 자연 확률을 반영한다.
+
+기본 셀의 95% 근사 구간은 쌍별 변화량 평균 ± 1.96 × 표본 표준편차 / √n이다. 전체와 필터 결과에는 시드 42로 각 기본 구간의 원래 표본 수만큼 복원 추출하는 과정을 2,000회 반복한다. 매번 필터를 다시 적용하고 가중 평균의 2.5·97.5 백분위수를 사용한다. 표본이 한 쌍뿐이거나 기여하는 원본 구간에 한 쌍만 있으면 신뢰구간을 생략한다. 재추출에서 필터에 해당하는 쌍이 전혀 없는 회차가 있어도 ‘자료 부족’으로 둔다. 소표본에서는 근사 구간과 부트스트랩 모두 불확실성을 과소평가할 수 있다.
+
+[검증 예제](../tests/test_range_summary.py)에서 용 보유 시에만 변화량이 70점인 경우 전체 평균은 70 × 8/56 = 10점이었다. 임시 DB의 시드 50040~50119는 구현 검증용으로 사용했다. 실제 80쌍과 그중 개가 없는 73쌍에서 각각 20개 셀의 표본 수·평균·성공률을 SQL로 대조했고 반복 실행 결과도 일치했다. 이 표본으로 전략을 채택하지 않는다.
+
+## 8단계 로컬 HTML 핸드레인지
+
+[핸드레인지 테이블](../research/grand-tichu/ranges.html)을 내려받아 브라우저에서 연다. 서버나 네트워크 연결은 필요 없다. 첫 8장의 용·봉황 보유 상태와 A 개수로 셀을 선택하고 아래의 세부 기준에서 K·Q 개수, 새·개 보유 여부, 최소 제출 횟수 중 하나를 고른다. 여러 조건을 동시에 적용하려면 7단계 집계 명령을 사용한다.
+
+[HTML 생성기](../src/range_html.py)는 7단계 집계값을 [템플릿](../src/range_template.html)에 넣는다. 전체 덱과 개별 패는 포함하지 않는다. 수집과 특성 추출을 마친 실행 ID를 지정한다. 다른 경로를 쓰려면 `--database`와 `--output`을 지정한다.
+
+```bash
+nix develop --command python3 -B -m src.range_store preview-80 50040 --per-bucket 2
+nix develop --command python3 -B -m src.range_features preview-80
+nix develop --command python3 -B -m src.range_html preview-80 --output research/grand-tichu/preview.html
+```
+
+미리보기의 80쌍은 표시 검증용이다. Firefox에서 20개 셀과 5개 기준의 조합 100개를 확인했다. [회귀 테스트](../tests/test_range_html.py)는 별도 40쌍의 전체·기본 셀과 개가 없는 세부 셀을 원본 집계에 대조하며, 모든 세부 기준에서 표본 수 합계를 확인한다. 기본 HTML 경로에는 9단계 대량 탐색 결과를 보관한다.
+
+## 9단계 최초 대량 탐색
+
+실행 ID는 `explore-v1`이다. 개발·검증·성능 측정·미리보기와 겹치지 않는 시드 60000~69999를 배정했다. 기존 명세대로 자연 분배 5,000쌍과 20개 구간별 250쌍을 합쳤다. 각 표본에서 선언과 포기에 동일한 덱과 좌석을 사용했다.
+
+```bash
+nix develop --command python3 -B -m src.range_store explore-v1 60000 --workers 8
+nix develop --command python3 -B -m src.range_features explore-v1
+nix develop --command python3 -B -m src.range_html explore-v1
+```
+
+[탐색 결과](../research/grand-tichu/findings.md)와 [핸드레인지 테이블](../research/grand-tichu/ranges.html)을 함께 확인한다. 원본 SQLite는 로컬에 보관한다.
+
+## 10단계 자율 구간 연구
+
+[첫 가설과 판정 기준](../experiments/grand-ranges/001/plan.md)을 고정한 뒤 기존 평가 함수로 자연 분배에서 기준 봇과 비교했다. [독립 검증 결과](../experiments/grand-ranges/001/notes.md)에 따라 용·봉황과 A 2장 이상, 최소 제출 4회 이하를 모두 요구하는 작업용 후보를 채택했다. 기준 봇과 9단계 테이블은 유지한다. 70000~70999는 개발, 71000~78999는 정책 검증, 80000~80499는 희귀 구간 검증에 사용했다.
+
+[연구 002](../experiments/grand-ranges/002/notes.md)는 새 시드 90000~95499에서 작업용 후보와 항상 그랜드를 포기하는 정책을 비교했다. 후보의 라운드당 평균 개선은 +0.00225점이고 95% 구간이 0을 포함해 판단을 보류했다. 후속 가설은 용·봉황과 A 3장, 최소 제출 3회인 패에서의 선언 가치다.
+
+[연구 003](../experiments/grand-ranges/003/notes.md)은 용·봉황과 정확히 A 3장, 최소 제출 3회 구간에서 선언 우세를 재현했다. 평균 +16.24점, 95% 구간 +6.19~+26.29점이다. 4회 구간과의 효과 차이는 불확실하다. 시드 100000~119999는 이 연구에 예약했다.
+
+[004~005 자율 루프](../experiments/grand-ranges/004/plan.md)는 용·봉황과 정확히 A 2장, 최소 제출 4회 이하에 집중했다. [004](../experiments/grand-ranges/004/notes.md)의 평균 −0.48점은 판단 보류였다. [005](../experiments/grand-ranges/005/notes.md)에서 K가 없는 패의 선언 손실이 재현되지 않아 006 전에 중단했다. 계획 범위 120000~219999는 후속 검증에서 제외한다. 006용 시드는 미사용이다.
+
+[007 개발](../experiments/grand-ranges/007/notes.md)과 [008 독립 검증](../experiments/grand-ranges/008/notes.md)에서 용·봉황과 정확히 A 2장, 최소 제출 4회 이하이면서 개를 보유한 패는 그랜드를 포기하는 예외를 채택했다. 작업용 후보만 변경했다. 350000~649999는 연구용으로 예약했다.
+
+[009](../experiments/grand-ranges/009/notes.md)에서는 008과 항상 포기의 비교를 판단 보류했다. [010](../experiments/grand-ranges/010/notes.md)에서는 A 3장과 개를 함께 보유한 기존 선언 패를 포기로 바꾸는 예외를 독립 검증해 채택했다. 650000~869999는 후속 검증에서 제외한다.
+
+[011 자동 탐색](../experiments/grand-ranges/011/notes.md)에서 A 2장과 새가 있는 기존 선언 패를 포기하고 [012](../experiments/grand-ranges/012/notes.md)에서 A 4장과 개가 있는 기존 선언 패를 포기하도록 변경했다. [013](../experiments/grand-ranges/013/notes.md)의 독립 검증에서는 항상 포기 대비 후보 우세였다. 900000~2969999는 후속 검증에서 제외한다. 연구별 사전 계획과 실행 방식은 해당 디렉터리에 기록했다.

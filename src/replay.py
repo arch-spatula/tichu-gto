@@ -58,10 +58,13 @@ def _resolve(state):
 
 
 class Recorder:
-    def __init__(self, seed: int, starter: int = 0):
+    def __init__(self, seed: int, starter: int = 0, *, deck=None):
         self.events = []
         self._encoded = {}
-        self._record_deal(GameState.deal(seed, starter), seed)
+        if deck is None:
+            self._record_deal(GameState.deal(seed, starter), seed)
+        else:
+            self._record_deal(GameState.deal_from_deck(deck, starter), None)
 
     def _record(self, state, op, **fields):
         # Immutable fields shared with the last state have identical canonical JSON.

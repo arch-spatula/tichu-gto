@@ -1,6 +1,9 @@
-"""Working policy, reset to BaselineBot after an unsuccessful research cycle."""
+from src.strategy import candidate as partition
 
 
 def call_grand(hand: tuple[str, ...]) -> bool:
-    strong = sum(c in ("dragon", "phoenix") or c.startswith("A-") for c in hand)
-    return strong >= 3
+    aces = sum(card.startswith("A-") for card in hand)
+    return ("dragon" in hand and "phoenix" in hand
+            and aces >= 2 and "dog" not in hand
+            and (aces != 2 or "mahjong" not in hand)
+            and len(partition(list(hand))) <= 4)

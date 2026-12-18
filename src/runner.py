@@ -50,13 +50,13 @@ def deal_rng(seed: int) -> Random:
 
 
 def run_match(seed: int, *, single_round=False, candidate=RandomBot, seat=None,
-              baseline=RandomBot) -> Recorder:
+              baseline=RandomBot, deck=None) -> Recorder:
     deals = deal_rng(seed)
     bots = [
         (candidate if i == seat else baseline)(Random(f"bot:{seed}:{i}").getrandbits(64))
         for i in range(4)
     ]
-    record = Recorder(deals.getrandbits(64))
+    record = Recorder(deals.getrandbits(64), deck=deck)
     while record.state.phase != Phase.MATCH_END:
         if record.state.phase == Phase.ROUND_END:
             if single_round:
