@@ -12,6 +12,7 @@ from src.exchange_candidate import ExchangeBot
 from src.grand_eval import GrandBot
 from src.game import Decline, Phase
 from src.runner import RandomBot, run_match
+from src.targeting import TargetingBot
 
 
 class NoCallBot(RandomBot):
@@ -23,7 +24,7 @@ class NoCallBot(RandomBot):
 
 
 _BOTS = {"random": RandomBot, "no-call": NoCallBot, "baseline": BaselineBot,
-         "grand": GrandBot, "exchange": ExchangeBot}
+         "grand": GrandBot, "exchange": ExchangeBot, "targeting": TargetingBot}
 
 
 def _sample(seed, unit, candidate, baseline=RandomBot):

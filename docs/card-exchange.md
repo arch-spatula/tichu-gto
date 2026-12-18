@@ -1,5 +1,7 @@
 # 카드 교환 전략 연구
 
+[전체 연구 주제와 교환 004 후보](research-topics.md#교환-004에서-구분할-후보)
+
 [ExchangeBot](../src/exchange_candidate.py)은 기존 GrandBot의 그랜드 선언과 BaselineBot의 스몰 선언·플레이를 상속한다. 교환은 14장 분배 후 첫 스몰 선언이 공개된 시점에 결정한다. 네 자리의 선택이 동시에 적용되고 이후 스몰 선언 기회가 다시 열린다.
 
 ## 채택한 규칙
@@ -37,3 +39,9 @@ nix develop --command env PYTHONPATH=.:experiments/exchange/001 python3 -B exper
 ```
 
 원본 JSON의 rows는 하나라도 선택이 다른 시드만 저장한다. 각 항목은 오른쪽·파트너·왼쪽 카드와 AC·BD 점수 순서다. 보존 규칙 구현은 각 실험 폴더에 남겼다. 기존 그랜드 핸드레인지의 교환 정책은 바뀌지 않았으므로 새 정책에서 같은 기대값을 가정하지 않는다.
+
+## 교환 004 — 상대 선언 견제
+
+[TargetingBot](../src/targeting.py)은 개를 보유하고 상대가 교환 전에 선언하면 그 상대에게 개를 우선 전달한다. 상대가 둘 다 선언하면 그랜드를 우선하고 동률이면 왼쪽을 고른다. 이미 다른 사람에게 개를 주려던 경우 전달 카드를 맞바꾼다. 그 외에는 ExchangeBot을 따른다.
+
+[독립 검증](../experiments/exchange/004/notes.md)에서 한 자리만 바꿨을 때 전체 평균 +0.621점으로 채택했다. 변경된 583건은 모두 스몰 선언이었다. `just simulate round 8 3196000 4 targeting grand`로 실행한다. 이 명령은 GrandBot과 비교하므로 004의 ExchangeBot 대비 효과와는 비교 대상이 다르다.
