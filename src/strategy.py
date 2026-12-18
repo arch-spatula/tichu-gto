@@ -1,5 +1,6 @@
 from itertools import combinations
 
+from src.patterns import playable_patterns
 from src.validator import is_valid_combination
 
 
@@ -23,41 +24,14 @@ def greedy(hand: list[str]) -> list[list[str]]:
     return plays
 
 
-def _patterns():
-    from src.generator import RANKS
-
-    for rank in RANKS:
-        for count in (2, 3, 4):
-            yield (rank,) * count
-        for pair in RANKS:
-            if pair != rank:
-                yield (rank,) * 3 + (pair,) * 2
-    for ranks, minimum, copies in ((("mahjong",) + RANKS, 5, 1), (RANKS, 2, 2)):
-        for start in range(len(ranks)):
-            for end in range(start + minimum, len(ranks) + 1):
-                yield ranks[start:end] * copies
-
-
 def candidate(hand: list[str]) -> list[list[str]]:
     from collections import Counter
 
     ranks = tuple(sorted(card.split("-")[0] for card in hand))
     available = Counter(ranks)
     plays = {rank: [(rank,)] for rank in available}
-    for pattern in _patterns():
-        missing = Counter(pattern) - available
-        if not missing:
-            plays[min(pattern)].append(pattern)
-        if "phoenix" not in available or missing.total() > 1:
-            continue
-        if len(pattern) == 4 and len(set(pattern)) == 1:
-            continue
-        # Even a complete play can use the Phoenix to save a card for later.
-        for rank in sorted(set(missing or pattern) - {"mahjong"}):
-            wild = list(pattern)
-            wild.remove(rank)
-            wild.append("phoenix")
-            plays[min(wild)].append(wild)
+    for pattern in playable_patterns(ranks):
+        plays[min(pattern)].append(pattern)
 
     solutions = {(): []}
 

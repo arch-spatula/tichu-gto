@@ -23,7 +23,7 @@ def run_strategy(strategy, hands):
     with TemporaryDirectory() as directory:
         source = Path(directory) / "src"
         source.mkdir()
-        for name in ("generator.py", "validator.py", "strategy.py"):
+        for name in ("generator.py", "validator.py", "patterns.py", "strategy.py"):
             shutil.copyfile(Path(__file__).with_name(name), source / name)
         start = perf_counter()
         result = subprocess.run(

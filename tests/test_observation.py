@@ -1,5 +1,7 @@
 import unittest
 from dataclasses import FrozenInstanceError, replace
+from itertools import combinations
+from unittest.mock import patch
 
 from src.combination import classify
 from src.game import Declare, Decline, Exchange, GameState, GiveDragon, Pass, Phase, Play, Player
@@ -11,6 +13,20 @@ def play(*cards):
 
 
 class ObservationTests(unittest.TestCase):
+    def test_leads_match_exhaustive_order_including_phoenix_and_bombs(self):
+        view = observe(GameState.deal(1), 0)
+        for cards in (
+            "mahjong 2-star 3-star 4-star 5-star 6-star phoenix 4-jade 4-sword 4-pagoda",
+            "7-jade 8-star 7-star 8-sword 9-star 9-jade 10-star phoenix dragon dog",
+        ):
+            hand = tuple(cards.split())
+            lead = replace(view, phase=Phase.TURN, turn=0, hand=hand)
+            exhaustive = (group for n in range(1, len(hand) + 1)
+                          for group in combinations(hand, n))
+            with patch("src.observation._candidates", return_value=exhaustive):
+                expected = legal_actions(lead)
+            self.assertEqual(legal_actions(lead), expected)
+
     def assert_hidden(self, first, second, seat=0):
         a, b = observe(first, seat), observe(second, seat)
         self.assertEqual(a, b)

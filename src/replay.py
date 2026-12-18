@@ -60,10 +60,19 @@ def _resolve(state):
 class Recorder:
     def __init__(self, seed: int, starter: int = 0):
         self.events = []
+        self._encoded = {}
         self._record_deal(GameState.deal(seed, starter), seed)
 
     def _record(self, state, op, **fields):
-        self.events.append({"op": op, **fields, "checksum": _checksum(state)})
+        # Immutable fields shared with the last state have identical canonical JSON.
+        parts = []
+        for name, value in sorted(_encode(state).items()):
+            if name not in self._encoded or self._encoded[name][0] is not value:
+                data = json.dumps(value, default=_encode, sort_keys=True, separators=(",", ":"))
+                self._encoded[name] = (value, json.dumps(name) + ":" + data)
+            parts.append(self._encoded[name][1])
+        checksum = sha256(("{" + ",".join(parts) + "}").encode()).hexdigest()
+        self.events.append({"op": op, **fields, "checksum": checksum})
         self.state = state
 
     def _record_deal(self, state, seed):

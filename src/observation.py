@@ -1,9 +1,12 @@
+from collections import Counter, defaultdict
+from functools import lru_cache
 from dataclasses import dataclass
-from itertools import combinations, permutations
+from itertools import chain, combinations, permutations, product
 
 from src.combination import classify
 from src.game import Action, Declare, Decline, Exchange, GameState, GiveDragon, Pass, Phase, Play
 from src.generator import RANKS, SUITS
+from src.patterns import playable_patterns
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,27 +45,54 @@ def observe(state: GameState, seat: int) -> Observation:
     )
 
 
-def _candidates(view: Observation):
-    hand = view.hand
-    if view.phase == Phase.TURN:
-        if not view.trick:
-            for size in range(1, len(hand) + 1):
-                yield from combinations(hand, size)
-            return
-        yield from combinations(hand, view.trick[-1][1].combination.size)
-
-    # Bombs can differ in length from the trick. Avoid repeating ordinary candidates.
-    skip = view.trick[-1][1].combination.size if view.phase == Phase.TURN else None
-    if skip != 4:
-        for rank in RANKS:
-            four = tuple(c for c in hand if c.startswith(rank + "-"))
-            if len(four) == 4:
-                yield four
+@lru_cache(maxsize=256)
+def _bombs(hand):
+    bombs = []
+    for rank in RANKS:
+        four = tuple(c for c in hand if c.startswith(rank + "-"))
+        if len(four) == 4:
+            bombs.append(four)
     for suit in SUITS:
         suited = tuple(c for c in hand if c.endswith("-" + suit))
         for size in range(5, len(suited) + 1):
-            if size != skip:
-                yield from combinations(suited, size)
+            bombs.extend(cards for cards in combinations(suited, size) if classify(list(cards)))
+    return tuple(bombs)
+
+
+def _groups(hand, size):
+    ranks = [card.split("-")[0] for card in hand]
+    positions = defaultdict(list)
+    for index, rank in enumerate(ranks):
+        positions[rank].append(index)
+
+    # Different Phoenix interpretations can produce the same physical cards.
+    indices = set()
+    for pattern in playable_patterns(tuple(sorted(ranks))):
+        if size is not None and len(pattern) != size:
+            continue
+        choices = [combinations(positions[r], n) for r, n in Counter(pattern).items()]
+        for parts in product(*choices):
+            indices.add(tuple(sorted(chain.from_iterable(parts))))
+    # Match the original combinations order for deterministic bot tie breaks.
+    for group in sorted(indices, key=lambda x: (len(x), x)):
+        yield tuple(hand[i] for i in group)
+
+
+def _candidates(view: Observation):
+    hand = view.hand
+    size = None
+    if view.phase == Phase.TURN:
+        if not view.trick:
+            yield from combinations(hand, 1)
+            yield from _groups(hand, None)
+            return
+        size = view.trick[-1][1].combination.size
+        if size == 1:
+            yield from combinations(hand, 1)
+        elif size <= len(hand):
+            yield from _groups(hand, size)
+
+    yield from (cards for cards in _bombs(hand) if len(cards) != size)
 
 
 def legal_actions(view: Observation) -> tuple[Action, ...]:

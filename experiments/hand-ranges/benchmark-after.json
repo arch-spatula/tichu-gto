@@ -1,0 +1,38 @@
+{
+  "python": "3.14.10",
+  "first_seed": 40000,
+  "pairs_per_run": 32,
+  "runs": [
+    {
+      "workers": 1,
+      "seconds": 2.676487115000782,
+      "pairs_per_second": 11.955970129895675,
+      "sha256": "c889c43c33bc73414140ba18b292591c95b01b2998b56696ccf42b250400f39a"
+    },
+    {
+      "workers": 4,
+      "seconds": 1.1011872669987497,
+      "pairs_per_second": 29.059544147486346,
+      "sha256": "c889c43c33bc73414140ba18b292591c95b01b2998b56696ccf42b250400f39a"
+    },
+    {
+      "workers": 8,
+      "seconds": 0.8550746320033795,
+      "pairs_per_second": 37.42363391722458,
+      "sha256": "c889c43c33bc73414140ba18b292591c95b01b2998b56696ccf42b250400f39a"
+    }
+  ],
+  "profile": {
+    "workers": 1,
+    "seconds": 2.772185295005329,
+    "pairs_per_second": 11.543239933367616,
+    "sha256": "c889c43c33bc73414140ba18b292591c95b01b2998b56696ccf42b250400f39a",
+    "stage_seconds": {
+      "deal": 0.0023652850359212607,
+      "_record": 1.020104296891077,
+      "legal_actions": 0.6210504006012343,
+      "choose": 0.19915137206407962,
+      "other": 0.9295139404130168
+    }
+  }
+}
