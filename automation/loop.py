@@ -9,14 +9,17 @@ import time
 
 PROMPT = """이 저장소의 티츄 연구를 자율 진행한다. program.md의 현재 연구 지침과
 docs/research-topics.md, 최근 연구 결과와 git 상태를 읽어라. 이전 실행의 미완료
-연구가 있으면 먼저 재개하고, 없으면 가장 최근 후속 가설 또는 남은 실행 가능한
-질문 하나를 고른다. 첫 실행의 우선순위는 플레이 009 다음의 봉황 활용 P06이다.
+연구가 있으면 먼저 재개하고, 없으면 program.md의 주제 종료와 보류 규칙을 통과하는
+직전 후속 가설 또는 남은 실행 가능한 질문 하나를 고른다. 규칙에 걸린 주제는
+보류하고, 보류 주제는 docs/holds 기록의 재개 조건이 충족될 때만 고른다.
 연구 하나만 수행한다. 가설, 새 시드, 표본과 채택 기준을 실행 전 plan.md에 저장한다.
 검증 데이터를 재사용하지 말고 중간 결과를 보존한다. 기각도 정상 완료다.
 Nix 환경의 python3 -B와 PYTHONPATH=.을 사용한다. 병렬 처리가 불가능하면
 단일 프로세스로 평가한다. 관련 실험 테스트와 전체 테스트를 실행해 검증한다.
-notes.md에 수치, 판정, 재현 방법, 다음 가설을 남기고 docs/research-topics.md의
-상태와 링크를 갱신한다. 연구 관련 파일만 명시적으로 스테이징하고
+notes.md에 수치, 판정, 재현 방법을 남기고, 다음 후보 가설이 종료 규칙을 통과하는지
+적는다. 주제를 보류하면 docs/holds/<주제 번호>.md를 남긴다. 실험 없이 보류만 하는
+것도 정상 완료다. docs/research-topics.md의 상태와 링크를 갱신한다.
+연구 관련 파일만 명시적으로 스테이징하고
 git diff --cached --check 후 로컬 커밋 하나를 만든다. git 작성자 환경은 제공된다.
 브랜치 변경, 푸시, 외부 전송, 서비스 조작, 자동화 파일 변경은 하지 않는다.
 다른 실행 가능한 주제가 있으면 개별 주제의 장애를 기록하고 다음 주제를 택한다.
@@ -60,7 +63,8 @@ def run(state):
             return "BLOCKED 단일 커밋과 깨끗한 작업 트리를 확인할 수 없음"
         files = git("diff", "--name-only", head, "HEAD").splitlines()
         if "docs/research-topics.md" not in files or not any(
-                p.startswith("experiments/") and p.endswith("/notes.md") for p in files):
+                (p.startswith("experiments/") and p.endswith("/notes.md"))
+                or (p.startswith("docs/holds/") and p.endswith(".md")) for p in files):
             return "BLOCKED 연구 목록 또는 결과 기록 누락"
         print("연구 완료", git("log", "-1", "--oneline"), flush=True)
         time.sleep(10)

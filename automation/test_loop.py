@@ -53,6 +53,20 @@ fi
         result = self.launch("git commit -q --allow-empty -m empty; echo COMMITTED > ../last.txt")
         self.assertIn("누락", result)
 
+    def test_hold_without_experiment(self):
+        result = self.launch("""
+if test -f docs/research-topics.md; then
+    echo EXHAUSTED > ../last.txt
+else
+    mkdir -p docs/holds
+    touch docs/research-topics.md docs/holds/E09.md
+    git add docs
+    git commit -qm hold
+    echo COMMITTED > ../last.txt
+fi
+""")
+        self.assertEqual(result, "EXHAUSTED")
+
     def test_unfinished_work(self):
         result = self.launch("touch partial; echo EXHAUSTED > ../last.txt")
         self.assertTrue(result.startswith("BLOCKED"))
