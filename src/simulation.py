@@ -8,6 +8,8 @@ from hashlib import sha256
 from time import perf_counter
 
 from src.baseline import BaselineBot
+from src.exchange_candidate import ExchangeBot
+from src.grand_eval import GrandBot
 from src.game import Decline, Phase
 from src.runner import RandomBot, run_match
 
@@ -20,7 +22,8 @@ class NoCallBot(RandomBot):
         return choice
 
 
-_BOTS = {"random": RandomBot, "no-call": NoCallBot, "baseline": BaselineBot}
+_BOTS = {"random": RandomBot, "no-call": NoCallBot, "baseline": BaselineBot,
+         "grand": GrandBot, "exchange": ExchangeBot}
 
 
 def _sample(seed, unit, candidate, baseline=RandomBot):

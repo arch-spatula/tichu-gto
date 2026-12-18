@@ -6,14 +6,15 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from src.oracle import minimum_plays
+from src.hand_structure import structure
 from src.range_store import DATABASE
 
 
 def features(hand):
-    if len(hand) != 8:
-        raise ValueError("Expected exactly eight cards at the Grand decision")
-    plays = minimum_plays(hand)
+    return _basic(hand, structure(hand)["minimum_plays"])
+
+
+def _basic(hand, plays):
     ranks = [card.split("-")[0] for card in hand]
     return {
         "dragon": "dragon" in hand, "phoenix": "phoenix" in hand,
@@ -39,20 +40,35 @@ def rebuild(path, run_id):
                 FOREIGN KEY (run_id, sample_id) REFERENCES samples
             )
         """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS hand_structures (
+                run_id TEXT NOT NULL, sample_id INTEGER NOT NULL, details TEXT NOT NULL,
+                PRIMARY KEY (run_id, sample_id),
+                FOREIGN KEY (run_id, sample_id) REFERENCES samples
+            )
+        """)
         with db:
+            db.execute("DELETE FROM hand_structures WHERE run_id=?", (run_id,))
             db.execute("DELETE FROM features WHERE run_id=?", (run_id,))
             rows = db.execute("""
                 SELECT sample_id, json_extract(pair, '$.hand')
                 FROM samples WHERE run_id=? AND pair IS NOT NULL
             """, (run_id,))
-            result = db.executemany("""
-                INSERT INTO features VALUES (
-                    :run_id, :sample_id, :dragon, :phoenix, :mahjong, :dog,
-                    :aces, :kings, :queens, :minimum_plays
-                )
-            """, (dict(run_id=run_id, sample_id=i, **features(json.loads(hand)))
-                  for i, hand in rows))
-            return result.rowcount
+            count = 0
+            for i, cards in rows:
+                hand = json.loads(cards)
+                details = structure(hand)
+                basic = _basic(hand, details.pop("minimum_plays"))
+                db.execute("""
+                    INSERT INTO features VALUES (
+                        :run_id, :sample_id, :dragon, :phoenix, :mahjong, :dog,
+                        :aces, :kings, :queens, :minimum_plays
+                    )
+                """, dict(run_id=run_id, sample_id=i, **basic))
+                db.execute("INSERT INTO hand_structures VALUES (?, ?, ?)",
+                           (run_id, i, json.dumps(details)))
+                count += 1
+            return count
 
 
 if __name__ == "__main__":

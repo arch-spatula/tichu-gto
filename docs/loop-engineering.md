@@ -177,3 +177,7 @@ knowledge/
 ├── partnership.md
 └── endgame.md
 ```
+
+## 교환 전략 연구
+
+[카드 교환 연구 001~003](card-exchange.md)에서 기존 그랜드 정책과 후속 플레이를 고정하고 교환만 비교했다. 선언 상태에 따라 개를 전달하는 ExchangeBot을 채택했다.

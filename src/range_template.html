@@ -50,6 +50,7 @@ footer{line-height:1.9}
 <div class="scroll"><table id="detail" aria-label="선택 구간 세부 결과">
 <thead><tr><th id="category"></th><th>표본 수</th><th>ΔEV</th><th>95% 신뢰구간</th><th>선언 성공률</th><th>판정</th></tr></thead>
 <tbody id="breakdown"></tbody></table></div>
+<small>페어·트리플은 봉황 없이 만들 수 있는 숫자 수입니다. 스트레이트 플러시는 일반 스트레이트와 따로 셉니다. 폭탄이 없으면 보존 시 최소 제출 횟수는 원래 최솟값과 같습니다.</small>
 </article>
 <footer>전체 결과는 첫 8장의 자연 출현 확률로 가중했습니다. 선언 성공은 선언자가 1위로 나간 경우입니다.<br>
 기본 셀은 정규 근사, 전체와 세부 결과는 층화 부트스트랩을 사용합니다. <span id="method"></span><br>
@@ -71,6 +72,13 @@ for (const [key,value] of [["전체 ΔEV",points(all.delta_ev)],["95% 신뢰구�
 }
 let selected = 0;
 const feature = el("feature");
+for (const [key,[name]] of Object.entries(data.fields)) feature.add(new Option(name,key));
+function valueLabel(key,value) {
+  if (["mahjong","dog"].includes(key)) return +value ? "있음" : "없음";
+  const unit = data.fields[key]?.[1] ?? (key==="minimum_plays" ? "회" : "장");
+  if (unit==="rank") return ({0:"없음",1:"새",11:"J",12:"Q",13:"K",14:"A"})[value] ?? value;
+  return value+unit;
+}
 function show(index) {
   selected = index;
   const cell = data.cells[index];
@@ -82,8 +90,7 @@ function show(index) {
   body.replaceChildren();
   for (const [value,cells] of Object.entries(data.details[feature.value])) {
     const s = cells[index];
-    const label = ["mahjong","dog"].includes(feature.value) ? (+value ? "있음":"없음") :
-      value+(feature.value==="minimum_plays" ? "회":"장");
+    const label = valueLabel(feature.value,value);
     const row = body.insertRow();
     row.innerHTML = '<th scope="row">'+label+'</th>';
     for (const text of [s.n+"쌍",points(s.delta_ev),ci(s),rate(s.success_rate),s.verdict]) {

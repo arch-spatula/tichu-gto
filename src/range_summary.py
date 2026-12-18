@@ -10,12 +10,13 @@ from pathlib import Path
 from random import Random
 from statistics import quantiles, stdev
 
+from src.hand_structure import FIELDS
 from src.range_data import BUCKETS, Bucket
 from src.range_store import DATABASE
 
 SEED = 42
 REPEATS = 2000
-FILTERS = ("kings", "queens", "mahjong", "dog", "minimum_plays")
+FILTERS = ("kings", "queens", "mahjong", "dog", "minimum_plays", *FIELDS)
 
 
 def _result(n, delta, success, interval):
@@ -82,9 +83,7 @@ def _weighted(groups):
     return _result(n, total / mass, wins / mass, interval)
 
 
-def summarize(path, run_id, **filters):
-    if filters.keys() - set(FILTERS):
-        raise ValueError("Unknown hand filter")
+def load_groups(path, run_id):
     groups = {bucket: [] for bucket in BUCKETS}
     with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
@@ -93,18 +92,29 @@ def summarize(path, run_id, **filters):
             raise ValueError(f"Unknown run ID: {run_id}")
         config = json.loads(run["config"])
         rows = db.execute("""
-            SELECT f.*, json_extract(s.pair, '$.delta') AS delta,
+            SELECT f.*, h.details, json_extract(s.pair, '$.delta') AS delta,
                    json_extract(s.pair, '$.call.rank') IS 1 AS success
             FROM samples s JOIN features f USING (run_id, sample_id)
+            JOIN hand_structures h USING (run_id, sample_id)
             WHERE s.run_id=? AND s.pair IS NOT NULL ORDER BY s.sample_id
         """, (run_id,))
         for row in rows:
             bucket = Bucket(bool(row["dragon"]), bool(row["phoenix"]), row["aces"])
-            match = all(row[key] == value for key, value in filters.items())
-            groups[bucket].append((row["delta"], row["success"]) if match else None)
+            features = dict(row)
+            features.update(json.loads(features.pop("details")))
+            groups[bucket].append((features, (row["delta"], row["success"])))
     if sum(map(len, groups.values())) != 2 * len(BUCKETS) * config["per_bucket"]:
         raise ValueError("Incomplete run or features. Resume collection and rebuild features.")
 
+    return config, groups
+
+
+def summarize(path, run_id, **filters):
+    if filters.keys() - set(FILTERS):
+        raise ValueError("Unknown hand filter")
+    config, source = load_groups(path, run_id)
+    groups = {b: [pair if all(f[k] == v for k, v in filters.items()) else None
+                  for f, pair in rows] for b, rows in source.items()}
     cells = []
     for bucket, rows in groups.items():
         stats = (_weighted({bucket: rows}) if filters else _cell(rows))
