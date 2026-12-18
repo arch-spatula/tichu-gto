@@ -28,3 +28,6 @@ simulate unit="round" count="4" seed="0" workers="4" candidate="no-call" baselin
 
 grand split="dev":
     nix develop --command python3 -B -m src.grand_eval {{quote(split)}}
+
+benchmark-ranges:
+    nix develop --command python3 -B -m src.range_benchmark
