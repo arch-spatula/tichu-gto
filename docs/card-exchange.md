@@ -45,3 +45,5 @@ nix develop --command env PYTHONPATH=.:experiments/exchange/001 python3 -B exper
 [TargetingBot](../src/targeting.py)은 개를 보유하고 상대가 교환 전에 선언하면 그 상대에게 개를 우선 전달한다. 상대가 둘 다 선언하면 그랜드를 우선하고 동률이면 왼쪽을 고른다. 이미 다른 사람에게 개를 주려던 경우 전달 카드를 맞바꾼다. 그 외에는 ExchangeBot을 따른다.
 
 [독립 검증](../experiments/exchange/004/notes.md)에서 한 자리만 바꿨을 때 전체 평균 +0.621점으로 채택했다. 변경된 583건은 모두 스몰 선언이었다. `just simulate round 8 3196000 4 targeting grand`로 실행한다. 이 명령은 GrandBot과 비교하므로 004의 ExchangeBot 대비 효과와는 비교 대상이 다르다.
+
+[교환 005](../experiments/exchange/005/notes.md)에서 상대가 그랜드를 선언하고 본인이 개를 보유한 분배 1,200개를 별도로 검증했다. 이 조건에서 평균 +25.97점으로 직접 전달을 지지했다. 전체 자연 분배에 대한 평균은 아니다.
