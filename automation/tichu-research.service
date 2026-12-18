@@ -1,0 +1,13 @@
+[Unit]
+Description=Tichu research loop
+ConditionPathExists=!%h/.local/state/tichu-gto/stopped
+
+[Service]
+WorkingDirectory=%h/.local/state/tichu-gto/work
+ExecStart=/run/current-system/sw/bin/nix develop --command python3 -u -B ../loop.py
+UMask=0077
+Nice=10
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

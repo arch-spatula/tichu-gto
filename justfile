@@ -34,3 +34,21 @@ benchmark-ranges:
 
 grand-loop-011:
     nix develop --command env PYTHONPATH=. python3 -B experiments/grand-ranges/011/run.py
+
+research-install:
+    bash automation/install.sh
+
+research-status:
+    systemctl --user show tichu-research.service -p ActiveState -p SubState -p UnitFileState
+    git log -3 --oneline research/loop
+    if test -f "$HOME/.local/state/tichu-gto/stopped"; then cat "$HOME/.local/state/tichu-gto/stopped"; fi
+
+research-stop:
+    systemctl --user disable --now tichu-research.service
+
+research-start:
+    if test -f "$HOME/.local/state/tichu-gto/stopped"; then mv "$HOME/.local/state/tichu-gto/stopped" "$HOME/.local/state/tichu-gto/previous-stop"; fi
+    systemctl --user enable --now tichu-research.service
+
+research-log:
+    journalctl --user -u tichu-research.service -n 40 --no-pager
