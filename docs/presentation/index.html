@@ -37,6 +37,7 @@
   .felt .opp { background:#fff9e8 }
   .steps { display:flex; justify-content:space-between; margin:2.3em 0; border-top:2px solid #75af98 }
   .steps div { width:23% }
+  .steps.five div { width:18.5% }
   .deck { display:grid; grid-template-columns:3fr 1fr; gap:3vw; text-align:center }
   .deck .cards { display:grid; gap:.35em; margin:.65em auto 0; font-size:min(1.55vw,2.7vh) }
   .deck .cards i { margin:0; line-height:1; align-content:center; gap:.24em }
@@ -63,6 +64,7 @@
   .phases small { display:block }
   .phases li:not(:last-child)::after { content:"→"; position:absolute; right:-1em; top:.5em; color:#ffcf71 }
   .phases li:nth-child(4)::after { content:"↵" }
+  .phases li:last-child::after { content:none }
   @media(max-width:760px) { .phases { grid-template-columns:1fr 1fr } }
   .hand { font-size:min(2.05vw,4vh); margin:1.6em auto 1em }
   .hand i { align-content:center; line-height:1.15; gap:.25em }
@@ -100,7 +102,7 @@
   @media(max-width:760px) {
     .split { grid-template-columns:1fr; gap:1em }
     .steps { display:grid; grid-template-columns:1fr 1fr; gap:2em 1em }
-    .steps div { width:auto }
+    .steps div, .steps.five div { width:auto }
     .row,.plot { font-size:.76em }
     .loop { padding:.6em }
     .cards { font-size:3.6vw }
@@ -130,9 +132,9 @@
     <h2>게임 한 판에서 자율 연구까지</h2>
     <div class="steps">
       <div><b>♠</b><em>게임과 질문</em>규칙과 플레이 예시<br><small>02 – 14</small></div>
-      <div><b>♣</b><em>루프 설계</em>역할 분담과 점수 평가<br><small>15 – 16</small></div>
-      <div><b>♦</b><em>실험 자동화</em>패 분할과 선언 전략<br><small>17 – 22</small></div>
-      <div><b>♥</b><em>독립 검증</em>기대 이득과 설계 원칙<br><small>23 – 24</small></div>
+      <div><b>♣</b><em>루프 설계</em>역할 분담과 패 분할<br><small>15 – 17</small></div>
+      <div><b>♦</b><em>실전 전략</em>평가와 그랜드 선언<br><small>18 – 23</small></div>
+      <div><b>♥</b><em>운영과 원칙</em>막힌 곳과 고친 설계<br><small>24 – 26</small></div>
     </div>
   </section>
   <section hidden>
@@ -269,15 +271,16 @@
     <p>용 트릭 35점을 내줬어도 스몰 100점이 더 컸다. <b>그 선택 덕분일까, 패가 좋았을까?</b><br><small>실제 엔진 리플레이 · 첫 트릭까지 위 시나리오를 고정하고 이후는 작업용 봇 넷이 진행</small></p>
   </section>
   <section class="research" hidden>
-    <b>14 / 연구 목록</b>
+    <b>14 / 연구 로드맵</b>
     <h2>다시 첫 8장으로, 이 패라면 선언할까?</h2>
     <div class="cards"><i class="special dragon" aria-label="용 카드">🐉</i><i class="special phoenix" aria-label="봉황 카드">🐦‍🔥</i><i class="red">A<span class="suit">♥</span></i><i class="black">A<span class="suit">♠</span></i><i class="red">K<span class="suit">♦</span></i><i class="black">K<span class="suit">♣</span></i><i class="red">Q<span class="suit">♥</span></i><i class="black">Q<span class="suit">♠</span></i></div>
-    <p class="center">한 판으로는 알기 어렵습니다. 먼저 그랜드 선언과 포기를 비교합니다.<br><b>무작위성과 불완전 정보</b> 속에서 팀의 기대 점수 차를 계산해 최선의 전략을 찾습니다.</p>
-    <div class="steps">
-      <div><b>1</b><em>패 분할</em>몇 번에 낼까?</div>
-      <div><b>2</b><em>4인 시뮬레이션</em>기준 봇은 강할까?</div>
-      <div><b>3</b><em>그랜드 선언</em>언제 선언할까?</div>
-      <div><b>4</b><em>핸드레인지</em>어떤 패가 예외일까?</div>
+    <p class="center">한 판으로는 알기 어렵습니다. <b>팀의 기대 점수 차</b>로 답을 찾고, 23번에서 확인합니다.</p>
+    <div class="steps five">
+      <div><b>1</b><em>패 분할</em>몇 번에 낼까?<br><small>16 – 17</small></div>
+      <div><b>2</b><em>실전 평가</em>무엇을 점수로 볼까?<br><small>18</small></div>
+      <div><b>3</b><em>그랜드 선언</em>언제 선언할까?<br><small>19</small></div>
+      <div><b>4</b><em>핸드레인지</em>어떤 패가 예외일까?<br><small>20 – 23</small></div>
+      <div><b>5</b><em>운영</em>루프는 어디서 막혔나?<br><small>24 – 25</small></div>
     </div>
   </section>
   <section hidden>
@@ -294,22 +297,7 @@
     </div>
   </section>
   <section hidden>
-    <b>16 / 실전 전략 Eval</b>
-    <h2>매 판 점수 차를 기록해 기댓값을 추정합니다</h2>
-    <div class="split">
-      <div>
-        <small>같은 분배 예시　·　우리 팀 / 상대 팀</small>
-        <p>기준 전략　−20점</p>
-        <div class="score"><span style="width:40%">40</span><div>60</div></div>
-        <p>후보 전략　+40점</p>
-        <div class="score"><span style="width:70%">70</span><div>30</div></div>
-      </div>
-      <div class="center">이번 판의 개선 폭<strong>+60점</strong>40 − (−20) = 60</div>
-    </div>
-    <p><b>기대 이득 ΔEV</b>　여러 무작위 분배에서 같은 두 전략을 비교해 개선 폭의 평균과 신뢰구간을 구합니다.</p>
-  </section>
-  <section hidden>
-    <b>17 / 외부 루프 구현 · 패 분할</b>
+    <b>16 / 1단계 패 분할 · 루프 절차</b>
     <h2>program.md에 반복 절차를 명시했습니다</h2>
     <div class="split">
       <div>
@@ -327,17 +315,32 @@ just evaluate candidate</pre>
     <div class="loop">변경 전후 코드　+　평가 JSON　+　판정 근거　→　다음 실험</div>
   </section>
   <section hidden>
-    <b>18 / 패 분할 001 → 002</b>
+    <b>17 / 1단계 패 분할 · 001 → 002</b>
     <h2>첫 자율 실험에서 최적해에 도달했습니다</h2>
     <div class="row center">
       <div>수동 · 같은 길이의 조합 비교<div class="ring" style="--rate:77.2%"><b>77.2%</b></div>평균 7.133회</div>
       <b>→</b>
       <div>자율 · 남은 패까지 재귀 탐색<div class="ring" style="--rate:100%"><b>100%</b></div>평균 6.848회</div>
     </div>
-    <p class="center">개발용 1,000패에서 모두 최적해와 일치해 실험을 조기 종료했습니다.<br><small>최종 검증용 10,000패도 최적해 도달률 100%</small></p>
+    <p class="center">개발 1,000패가 모두 최적해와 일치해 조기 종료했고, 최종 검증 10,000패도 100%였습니다.<br><b>다음 질문</b>　실제 게임에서는 제출 횟수가 아니라 무엇을 점수로 볼까?</p>
   </section>
   <section hidden>
-    <b>19 / 그랜드 선언 001 → 003</b>
+    <b>18 / 2단계 실전 평가 · Eval</b>
+    <h2>매 판 점수 차를 기록해 기댓값을 추정합니다</h2>
+    <div class="split">
+      <div>
+        <small>같은 분배 예시　·　우리 팀 / 상대 팀</small>
+        <p>기준 전략　−20점</p>
+        <div class="score"><span style="width:40%">40</span><div>60</div></div>
+        <p>후보 전략　+40점</p>
+        <div class="score"><span style="width:70%">70</span><div>30</div></div>
+      </div>
+      <div class="center">이번 판의 개선 폭<strong>+60점</strong>40 − (−20) = 60</div>
+    </div>
+    <p><b>기대 이득 ΔEV</b>　여러 무작위 분배에서 같은 두 전략을 비교해 개선 폭의 평균과 신뢰구간을 구합니다.<br><small>13번의 +110점은 한 판의 결과일 뿐입니다. 같은 분배를 두 전략으로 각각 진행해야 운과 전략을 나눌 수 있습니다.</small></p>
+  </section>
+  <section hidden>
+    <b>19 / 3단계 그랜드 선언 · 001 → 003</b>
     <h2>개발 1위 전략도 검증에서 탈락했습니다</h2>
     <small>개발 단계 · 기준 대비 평균 팀 점수 차 변화</small>
     <div class="plot bars">
@@ -346,10 +349,10 @@ just evaluate candidate</pre>
       <span>003　조건 강화</span><div class="axis"><i style="left:30%;width:63.84%"></i></div><b>+1.064점</b>
     </div>
     <p>002에서 손실이 난 패를 보고, 강한 카드가 2장이면 3회 이내에 낼 수 있어야 선언하도록 바꿨습니다.</p>
-    <p><b>003 기각</b>　독립 검증 1,024시드의 95% 구간이 0을 포함했습니다. (−0.566 ~ +2.011점)</p>
+    <p><b>003 기각</b>　독립 검증 1,024시드의 95% 구간이 0을 포함했습니다. (−0.566 ~ +2.011점)<br><small>다음 질문 → 규칙 하나로 정하지 말고, 패를 구간별로 나눠 예외를 찾자</small></p>
   </section>
   <section hidden>
-    <b>20 / 핸드레인지 연구 001 → 013</b>
+    <b>20 / 4단계 핸드레인지 · 001 → 013</b>
     <h2>어떤 카드가 있으면 선언을 포기할까?</h2>
     <p>출발점은 용·봉황과 A가 2장 이상 있고, 4회 이내에 낼 수 있는 패입니다.</p>
     <div class="row center">
@@ -359,28 +362,19 @@ just evaluate candidate</pre>
     </div>
   </section>
   <section hidden>
-    <b>21 / 연구 011 · 자동 탐색 구현</b>
+    <b>21 / 4단계 핸드레인지 · 자동 탐색</b>
     <h2>다음 조건을 고르는 일도 코드로</h2>
-    <div class="split">
-      <div>
-        <small>just grand-loop-011 · run.py 요약</small>
-        <pre>while rule := propose(
-    rows, tried, accepted
-):
-    tried.append(rule)
-    if evaluate(...):
-        accepted.append(rule)</pre>
-      </div>
-      <div class="center">
-        009의 5,000쌍에서 탐색 시작
-        <div class="loop"><b>↻ 조건 선택</b>포기 이득 합계가 큰 순서로<br>새 시드 600쌍씩 평가</div>
-        후보 소진 ↓<br>잠정 채택한 규칙을 2,000쌍으로 검증
-      </div>
-    </div>
-    <small>이미 시도한 조건과 채택한 패는 제외합니다. 재실행하면 저장된 JSON을 확인하고 이어갑니다.</small>
+    <p>연구 011은 009의 5,000쌍에서 출발해, 포기할 조건을 프로그램이 스스로 제안하고 평가했습니다.</p>
+    <ol class="phases">
+      <li><b>① 조건 제안</b><small>포기 이득 합계가 큰 조건부터 고릅니다.</small></li>
+      <li><b>② 새 시드로 평가</b><small>조건마다 새 600쌍에서 비교합니다.</small></li>
+      <li><b>③ 잠정 채택</b><small>구간이 0보다 높으면 남기고, 아니면 기록만 합니다.</small></li>
+      <li><b>④ 독립 검증</b><small>후보가 떨어지면 잠정 규칙을 새 2,000쌍으로 확인합니다.</small></li>
+    </ol>
+    <small>이미 시도한 조건과 채택한 패는 다시 고르지 않습니다. 중단돼도 저장된 결과에서 이어갑니다. · just grand-loop-011</small>
   </section>
   <section hidden>
-    <b>22 / 연구 011 · 실행 기록</b>
+    <b>22 / 4단계 핸드레인지 · 연구 011 결과</b>
     <h2>K는 탈락하고 새는 통과했습니다</h2>
     <small>그랜드 포기 시 팀 점수 차 개선　·　점은 평균, 선은 95% 근사 신뢰구간</small>
     <div class="plot">
@@ -392,24 +386,43 @@ just evaluate candidate</pre>
     <p><b>세로선은 0점입니다.</b> 구간 전체가 0보다 높은 ‘새 있음’ 조건을 독립 검증한 뒤 채택했습니다.</p>
   </section>
   <section hidden>
-    <b>23 / 연구 013 · 독립 검증 5,500쌍</b>
+    <b>23 / 4단계 핸드레인지 · 연구 013 독립 검증</b>
     <h2>선언 기회는 약 2,474판에 한 번</h2>
     <div class="split">
       <div><div class="dots" aria-hidden="true"></div><small>점 하나가 한 판에 해당합니다 (약 2,475판)</small></div>
       <div>선언 조건을 만족한 패에서<strong>+7.76점</strong><br>전체 라운드의 평균 개선<strong>+0.003137점</strong></div>
     </div>
-    <p>한 좌석에서 항상 포기하는 전략과 비교했습니다. 선언할 패가 드물어 전체 효과는 작았습니다.</p>
+    <p><b>14번의 패는 선언합니다.</b> 용·봉황에 A 2장, 3번에 낼 수 있고 개·새가 없습니다.<br><small>항상 포기하는 전략과 5,500쌍으로 비교했습니다. 이런 패가 드물어 전체 효과는 작습니다.</small></p>
   </section>
   <section hidden>
-    <b>24 / 설계 원칙</b>
-    <h2>한 실험의 기록이 다음 가설이 됩니다</h2>
-    <div class="steps">
-      <div><b>1</b><em>범위 고정</em>목표와 중단 조건</div>
-      <div><b>2</b><em>반복 실험</em>같은 패로 전략 비교</div>
-      <div><b>3</b><em>독립 검증</em>새 데이터로 확인</div>
-      <div><b>4</b><em>판정 기록</em>기각한 이유까지 보관</div>
+    <b>24 / 5단계 운영 · 주제에 갇힌 루프</b>
+    <h2>후속 가설만 따라가다 한 주제에 갇혔습니다</h2>
+    <p>교환 E09는 25번 연속 관찰 연구로 이어졌고, 팀 점수는 한 번도 재지 않았습니다.</p>
+    <div class="play"><div><small>교환 009</small><b>46%</b><small>2,000판 중 922판</small></div>→<div><small>교환 026</small><b>0.33%</b><small>6,000판 중 20판</small></div>→<div><small>교환 033</small><b>0.02%</b><small>20,000판 중 4판</small></div></div>
+    <small class="center" style="display:block">조건을 하나씩 좁힐 때마다 대상 판이 줄었습니다</small>
+    <p><b>규칙 추가</b>　정책 비교와 연결 · 대상이 1% 미만이면 중단 · 주제당 5회 · 보류 기록과 재개 조건<br><small>재시작 후 E02 · E10 · E11을 스스로 보류하고 다음 주제로 넘어갔습니다.</small></p>
+  </section>
+  <section hidden>
+    <b>25 / 5단계 운영 · 표본의 검정력</b>
+    <h2>400판으로는 좋은 전략도 놓칩니다</h2>
+    <div class="split">
+      <div class="center">최근 교환 연구의 개발 400판으로<br>잡을 수 있는 최소 효과 (검정력 80%)<strong>약 8 ~ 25점</strong></div>
+      <div class="center">실전에서 채택한 전략의 효과<br>교환 003 · 플레이 004<strong>+8.0 · +2.5점</strong></div>
     </div>
-    <div class="loop">↺　다음 연구는 기록에서 출발합니다. 검증용 데이터는 후보 조정에 쓰지 않습니다.</div>
+    <p>행동이 바뀐 판의 점수 차는 표준편차가 싱글 선택 30~90점, 교환·폭탄 140~200점으로 크게 흔들립니다.</p>
+    <p><b>표본 설계</b>　최소 효과 2점을 정하고 필요한 표본을 계산합니다. 변경률 20%, 표준편차 160점이면 10,047쌍입니다.<br><small>판정은 채택 · 기각 · 판정 불가로 나눕니다. 판정 불가는 효과가 없다는 뜻이 아니라 표본이 부족하다는 뜻입니다.</small></p>
+  </section>
+  <section hidden>
+    <b>26 / 설계 원칙</b>
+    <h2>한 실험의 기록이 다음 가설이 됩니다</h2>
+    <div class="steps five" style="margin:1.8em 0">
+      <div><b>1</b><em>범위 고정</em>목표·시드·기준을 먼저 적기<br><small>plan.md</small></div>
+      <div><b>2</b><em>같은 패 비교</em>운과 전략을 분리<br><small>18</small></div>
+      <div><b>3</b><em>독립 검증</em>개발 1위도 탈락<br><small>19</small></div>
+      <div><b>4</b><em>판정 기록</em>기각·보류 이유까지<br><small>22 · 24</small></div>
+      <div><b>5</b><em>검정력</em>효과를 잡을 만큼 크게<br><small>25</small></div>
+    </div>
+    <div class="loop">↺　다음 연구는 기록에서 출발합니다. 검증 데이터는 후보 조정에 쓰지 않습니다.</div>
     <div class="links"><a href="../../program.md">에이전트 지침</a>　<a href="../loop-engineering.md">연구 설계</a>　<a href="../../experiments/grand-ranges/011/run.py">탐색 코드</a>　<a href="../hand-ranges.md">연구 기록</a></div>
   </section>
 </main>
