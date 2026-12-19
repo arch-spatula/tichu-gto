@@ -27,7 +27,7 @@
       });
     in {
       devShells.${system}.default = pkgs.mkShellNoCC {
-        packages = [ codex claude pkgs.ripgrep pkgs.nodejs pkgs.python3 ];
+        packages = [ codex claude pkgs.ripgrep pkgs.nodejs pkgs.python3 pkgs.bubblewrap ];
       };
     };
 }
