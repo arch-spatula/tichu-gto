@@ -1,8 +1,10 @@
 """Run one study per Codex session in a dedicated Git worktree."""
 
+from datetime import datetime, timedelta
 import fcntl
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -35,6 +37,40 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
+def usage_wait(output, now):
+    """Seconds to wait when Codex reports a usage limit, otherwise None."""
+    if "usage limit" not in output:
+        return None
+    match = re.search(r"try again at (\d{1,2}):(\d{2})\s*([AP]M)", output)
+    if match:
+        hour = int(match[1]) % 12 + (12 if match[3] == "PM" else 0)
+        reset = now.replace(hour=hour, minute=int(match[2]), second=0, microsecond=0)
+        if reset <= now:
+            reset += timedelta(days=1)
+        return (reset - now).total_seconds() + 60
+    match = re.search(r"try again in (\d+) (minute|hour|day)", output)
+    if match:
+        unit = {"minute": 60, "hour": 3600, "day": 86400}[match[2]]
+        return int(match[1]) * unit + 60
+    return 3600
+
+
+def codex(prompt, report):
+    """Run one session, echoing its output to the service log."""
+    process = subprocess.Popen(
+        ["codex", "exec", "--approve-for-me", "--ephemeral", "--color", "never",
+         "-o", str(report), "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True,
+    )
+    process.stdin.write(prompt)
+    process.stdin.close()
+    tail = []
+    for line in process.stdout:
+        print(line, end="", flush=True)
+        tail = (tail + [line])[-50:]
+    return process.wait(), "".join(tail)
+
+
 def run(state):
     instructions = state / "AGENTS.md"
     prompt = (instructions.read_text() + "\n" if instructions.exists() else "") + PROMPT
@@ -45,12 +81,15 @@ def run(state):
         report = state / "last.txt"
         report.unlink(missing_ok=True)
         print("연구 시작", head, flush=True)
-        result = subprocess.run(
-            ["codex", "exec", "--approve-for-me", "--ephemeral", "--color", "never",
-             "-o", str(report), "-"], input=prompt, text=True,
-        )
-        if result.returncode:
-            return f"BLOCKED Codex 종료 코드 {result.returncode}"
+        code, output = codex(prompt, report)
+        if code:
+            wait = usage_wait(output, datetime.now())
+            if wait is None:
+                return f"BLOCKED Codex 종료 코드 {code}"
+            # Unfinished files stay in place; the next session resumes them.
+            print(f"사용량 한도, {wait / 60:.0f}분 후 재개", flush=True)
+            time.sleep(wait)
+            continue
         message = report.read_text().strip() if report.exists() else ""
         status = message.partition("\n")[0].strip()
         clean = not git("status", "--porcelain")

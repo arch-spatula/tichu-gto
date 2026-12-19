@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from loop import run
+from datetime import datetime
+
+from loop import run, usage_wait
 
 
 class LoopTests(unittest.TestCase):
@@ -71,6 +73,37 @@ fi
         result = self.launch("touch partial; echo EXHAUSTED > ../last.txt")
         self.assertTrue(result.startswith("BLOCKED"))
         self.assertTrue(Path("partial").exists())
+
+    def test_usage_limit_waits_and_resumes(self):
+        self.fake.write_text("""#!/bin/sh
+set -eu
+if test ! -f ../limited; then
+    touch ../limited
+    echo "ERROR: You've hit your usage limit. Try again later or try again at 1:47 PM."
+    exit 1
+fi
+if test -f docs/research-topics.md; then
+    echo EXHAUSTED > ../last.txt
+else
+    mkdir -p docs experiments/play/010
+    touch docs/research-topics.md experiments/play/010/notes.md
+    git add docs experiments
+    git commit -qm study
+    echo COMMITTED > ../last.txt
+fi
+""")
+        self.fake.chmod(0o700)
+        with patch("loop.time.sleep") as sleep:
+            self.assertEqual(run(self.state), "EXHAUSTED")
+        self.assertGreater(sleep.call_args_list[0].args[0], 60)
+
+    def test_usage_wait(self):
+        now = datetime(2026, 12, 19, 8, 53)
+        self.assertEqual(usage_wait("usage limit ... try again at 1:47 PM.", now), (4 * 60 + 54) * 60 + 60)
+        self.assertEqual(usage_wait("usage limit ... try again at 8:10 AM.", now), (23 * 60 + 17) * 60 + 60)
+        self.assertEqual(usage_wait("usage limit ... try again in 3 hours", now), 3 * 3600 + 60)
+        self.assertEqual(usage_wait("usage limit", now), 3600)
+        self.assertIsNone(usage_wait("network error", now))
 
     def test_cli_failure(self):
         self.assertIn("코드 7", self.launch("exit 7"))
