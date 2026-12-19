@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from datetime import datetime
 
-from loop import run, usage_wait
+from loop import run, usage_wait, pause
 
 
 class LoopTests(unittest.TestCase):
@@ -93,9 +93,17 @@ else
 fi
 """)
         self.fake.chmod(0o700)
-        with patch("loop.time.sleep") as sleep:
+        with patch("loop.pause") as pause, patch("loop.time.sleep"):
             self.assertEqual(run(self.state), "EXHAUSTED")
-        self.assertGreater(sleep.call_args_list[0].args[0], 60)
+        self.assertGreater(pause.call_args_list[0].args[0], 60)
+
+    def test_pause_counts_suspended_time(self):
+        clock = [1000.0]
+        def sleep(seconds):
+            clock[0] += seconds + 3600  # the machine slept through the wait
+        with patch("loop.time.time", lambda: clock[0]), patch("loop.time.sleep", side_effect=sleep) as slept:
+            pause(7200)
+        self.assertEqual(slept.call_count, 2)
 
     def test_usage_wait(self):
         now = datetime(2026, 12, 19, 8, 53)

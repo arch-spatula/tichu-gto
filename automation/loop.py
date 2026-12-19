@@ -57,6 +57,13 @@ def usage_wait(output, now):
     return 3600
 
 
+def pause(seconds):
+    """Wait by wall-clock time, so time spent suspended counts toward the wait."""
+    deadline = time.time() + seconds
+    while (left := deadline - time.time()) > 0:
+        time.sleep(min(left, 60))
+
+
 def codex(prompt, report):
     """Run one session, echoing its output to the service log."""
     process = subprocess.Popen(
@@ -90,7 +97,7 @@ def run(state):
                 return f"BLOCKED Codex 종료 코드 {code}"
             # Unfinished files stay in place; the next session resumes them.
             print(f"사용량 한도, {wait / 60:.0f}분 후 재개", flush=True)
-            time.sleep(wait)
+            pause(wait)
             continue
         message = report.read_text().strip() if report.exists() else ""
         status = message.partition("\n")[0].strip()
